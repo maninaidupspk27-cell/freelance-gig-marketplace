@@ -2,6 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const { env } = require('./config/env');
 const healthRoutes = require('./routes/health.routes');
+const authRoutes = require('./routes/auth.routes');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -34,6 +35,7 @@ app.get('/', (req, res) => {
 
 // API routes
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/auth', authRoutes);
 
 // 404 and centralized error handlers (must stay last)
 app.use(notFoundHandler);

@@ -1,1 +1,134 @@
-# Freelance Gig Marketplace
+# LG-7 – Freelance Gig Marketplace
+
+A backend college group project built in two phases:
+- **Phase 1 (`phase-1-sqlite/`):** Node.js, Express.js, SQLite, JWT Auth, RBAC, `fs.promises`, and Node.js CSV streams.
+- **Phase 2 (`phase-2-mongodb/`):** Node.js, Express.js, MongoDB, and Mongoose *(coming after Phase 1 is complete)*.
+
+---
+
+## Project Progress
+
+| Phase | Module | Status |
+| :--- | :--- | :--- |
+| Phase 1 | Module 1: Express Foundation, Config, Error Handling & Health Check | Complete |
+| Phase 1 | Module 2: SQLite Schema, Seeding, JWT Auth & RBAC | Complete |
+| Phase 1 | Modules 3–7: Users, Skills, Gigs, Bids, Contracts, Milestones, Reviews & CSV Reports | Pending |
+| Phase 2 | Modules 8–10: MongoDB & Mongoose Migration | Not started |
+
+---
+
+## Phase 1 Setup (`phase-1-sqlite/`)
+
+### 1. Install dependencies
+```powershell
+cd phase-1-sqlite
+npm install
+```
+
+### 2. Configure environment variables
+Copy `.env.example` to `.env` inside `phase-1-sqlite/`:
+```powershell
+Copy-Item .env.example .env
+```
+
+Generate a strong local `JWT_SECRET` and paste it into `phase-1-sqlite/.env`:
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+> **Security Note:** Never commit `.env`, passwords, JWT secrets, or `.db` files to GitHub. All of them are ignored by `.gitignore`.
+
+### 3. Seed sample data (optional)
+```powershell
+npm run seed
+```
+This creates the SQLite database file (`data/marketplace.db`), applies `src/db/schema.sql`, and inserts sample data from `src/db/seed.sql` (idempotent — safe to run repeatedly).
+- Sample accounts in `seed.sql` use randomized bcrypt hashes (no plaintext passwords are stored in the repository).
+- To log into `@lg7.local` demo accounts locally, set `SEED_DEMO_PASSWORD` (8+ characters) in your local `.env` before running `npm run seed`, or register a fresh account using `POST /api/v1/auth/register`.
+
+### 4. Start the server
+```powershell
+npm start      # Production-style run
+npm run dev    # Auto-restart on changes (nodemon)
+```
+
+### 5. Run automated tests
+```powershell
+npm test
+```
+
+---
+
+## Database Schema (Phase 1 – SQLite)
+
+Foreign key enforcement (`PRAGMA foreign_keys = ON`) is enabled on every connection in `src/config/database.js`.
+
+| Table | Purpose |
+| :--- | :--- |
+| `users` | Accounts (`admin`, `client`, `freelancer`) with `bcryptjs` password hashes |
+| `skills` | Master list of freelance skills |
+| `user_skills` | Many-to-many link between `users` and `skills` |
+| `gigs` | Jobs posted by clients |
+| `gig_skills` | Many-to-many link between `gigs` and `skills` |
+| `bids` | Freelancer proposals (unique per `(gig_id, freelancer_id)`) |
+| `contracts` | 1-to-1 with accepted `bid_id` and `gig_id` (prevents multiple accepted bids per gig) |
+| `milestones` | Deliverable steps inside a contract (`approved_at` powers CSV earnings reports) |
+| `reviews` | Ratings `1–5` after contract completion (unique per `(contract_id, reviewer_id)`) |
+
+---
+
+## API Endpoints (Implemented So Far)
+
+Base URL: `http://localhost:5000/api/v1`
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/` | Public | API welcome message |
+| `GET` | `/api/v1/health` | Public | Server health and uptime info |
+| `POST` | `/api/v1/auth/register` | Public | Register a `client` or `freelancer` (`admin` blocked). Returns JWT + safe user object. |
+| `POST` | `/api/v1/auth/login` | Public | Authenticate email/password using `bcryptjs`. Returns JWT + safe user object. |
+| `GET` | `/api/v1/auth/me` | Authenticated | Return current user profile and linked skills (via SQL `INNER JOIN`). |
+| `GET` | `/api/v1/auth/admin/status` | Admin only | Verify RBAC and return platform table counts. |
+
+### Protected Request Header
+```text
+Authorization: Bearer <your_jwt_token>
+```
+
+---
+
+## Example Requests
+
+### Register
+```json
+POST /api/v1/auth/register
+{
+  "name": "Asha Client",
+  "email": "asha@example.com",
+  "password": "Password123",
+  "role": "client",
+  "bio": "Hiring Node.js developers"
+}
+```
+
+### Login
+```json
+POST /api/v1/auth/login
+{
+  "email": "asha@example.com",
+  "password": "Password123"
+}
+```
+
+### Password Rules
+- 8 to 72 characters
+- Must include at least one letter and one number
+- Hashed with `bcryptjs` (salt rounds: 10); `password_hash` is never returned by any endpoint.
+
+---
+
+## Security Practices
+- Parameterized SQL queries (`?`) on every database query to prevent SQL injection.
+- `BEGIN IMMEDIATE` transaction helper (`runInTransaction`) to prevent race conditions during multi-step writes.
+- Strong `JWT_SECRET` enforced on server startup (placeholder/empty values rejected).
+- Centralized error handler hides internal stack traces in production and maps SQLite/JWT errors to proper HTTP status codes (`400`, `401`, `403`, `404`, `409`, `500`).

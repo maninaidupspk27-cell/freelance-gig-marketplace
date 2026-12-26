@@ -24,6 +24,32 @@ function errorHandler(err, req, res, next) {
     details = null;
   }
 
+  // SQLite constraint errors (UNIQUE, FOREIGN KEY, CHECK, NOT NULL)
+  if (err.code === 'SQLITE_CONSTRAINT' || err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    if (err.message && err.message.includes('UNIQUE')) {
+      statusCode = 409;
+      message = 'A record with the provided unique value already exists';
+    } else if (err.message && err.message.includes('FOREIGN KEY')) {
+      statusCode = 400;
+      message = 'Referenced record does not exist or cannot be modified due to existing links';
+    } else {
+      statusCode = 400;
+      message = 'Database constraint validation failed';
+    }
+    details = null;
+  }
+
+  // JWT errors if bubbled to the global handler
+  if (err.name === 'JsonWebTokenError') {
+    statusCode = 401;
+    message = 'Invalid authentication token';
+    details = null;
+  } else if (err.name === 'TokenExpiredError') {
+    statusCode = 401;
+    message = 'Token has expired. Please log in again';
+    details = null;
+  }
+
   // Hide internal details for unexpected server errors
   if (statusCode >= 500 && env.isProduction) {
     message = 'Internal server error';

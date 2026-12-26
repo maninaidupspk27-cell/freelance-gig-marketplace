@@ -1,7 +1,8 @@
 const fs = require('fs/promises');
 const path = require('path');
 const app = require('./app');
-const { env } = require('./config/env');
+const { env, requireEnv } = require('./config/env');
+const { connectDb, closeDb } = require('./config/database');
 
 async function ensureDirectories() {
   const dirs = [path.dirname(env.dbPath), env.uploadDir, env.reportDir];
@@ -9,7 +10,9 @@ async function ensureDirectories() {
 }
 
 async function startServer() {
+  requireEnv('JWT_SECRET', process.env.JWT_SECRET || env.jwtSecret);
   await ensureDirectories();
+  await connectDb();
 
   const server = app.listen(env.port, () => {
     console.log(
@@ -19,8 +22,9 @@ async function startServer() {
 
   const shutdown = (signal) => {
     console.log(`\nReceived ${signal}. Closing server...`);
-    server.close(() => {
-      console.log('Server closed cleanly.');
+    server.close(async () => {
+      await closeDb();
+      console.log('Server and database closed cleanly.');
       process.exit(0);
     });
   };
