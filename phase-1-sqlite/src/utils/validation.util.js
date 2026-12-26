@@ -501,6 +501,122 @@ function validateSubmitMilestoneInput(body = {}) {
   return { deliverablePath };
 }
 
+const REVIEW_SORT_MAP = {
+  newest: 'r.created_at DESC, r.id DESC',
+  oldest: 'r.created_at ASC, r.id ASC',
+  highest: 'r.rating DESC, r.created_at DESC, r.id DESC',
+  lowest: 'r.rating ASC, r.created_at DESC, r.id DESC',
+};
+
+function validateRating(value, fieldName = 'Rating') {
+  const num = Number(value);
+  if (!Number.isInteger(num) || num < 1 || num > 5) {
+    throw new ApiError(400, `${fieldName} must be an integer between 1 and 5`);
+  }
+  return num;
+}
+
+function validateReviewComment(rawComment) {
+  if (rawComment === undefined || rawComment === null) {
+    return '';
+  }
+  if (typeof rawComment !== 'string') {
+    throw new ApiError(400, 'Comment must be a string');
+  }
+  const trimmed = rawComment.trim();
+  if (trimmed.length > 2000) {
+    throw new ApiError(400, 'Comment must be at most 2000 characters long');
+  }
+  return trimmed;
+}
+
+function validateCreateReviewInput(body = {}) {
+  const rating = validateRating(body.rating, 'Rating');
+  const comment = validateReviewComment(body.comment);
+  return { rating, comment };
+}
+
+function validateUpdateReviewInput(body = {}) {
+  const updates = {};
+  if (body.rating !== undefined) {
+    updates.rating = validateRating(body.rating, 'Rating');
+  }
+  if (body.comment !== undefined) {
+    updates.comment = validateReviewComment(body.comment);
+  }
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, 'Provide rating and/or comment to update');
+  }
+  return updates;
+}
+
+function validateReviewListQuery(query = {}) {
+  const page =
+    query.page !== undefined ? validatePositiveInteger(query.page, 'page') : 1;
+  const limit =
+    query.limit !== undefined ? validatePositiveInteger(query.limit, 'limit') : 10;
+
+  if (limit > 50) {
+    throw new ApiError(400, 'limit cannot exceed 50');
+  }
+
+  const rating =
+    query.rating !== undefined && query.rating !== ''
+      ? validateRating(query.rating, 'rating')
+      : null;
+  const minRating =
+    query.minRating !== undefined && query.minRating !== ''
+      ? validateRating(query.minRating, 'minRating')
+      : null;
+  const maxRating =
+    query.maxRating !== undefined && query.maxRating !== ''
+      ? validateRating(query.maxRating, 'maxRating')
+      : null;
+
+  if (minRating !== null && maxRating !== null && minRating > maxRating) {
+    throw new ApiError(400, 'minRating cannot be greater than maxRating');
+  }
+
+  const revieweeId =
+    query.revieweeId !== undefined && query.revieweeId !== ''
+      ? validatePositiveInteger(query.revieweeId, 'revieweeId')
+      : null;
+  const reviewerId =
+    query.reviewerId !== undefined && query.reviewerId !== ''
+      ? validatePositiveInteger(query.reviewerId, 'reviewerId')
+      : null;
+  const contractId =
+    query.contractId !== undefined && query.contractId !== ''
+      ? validatePositiveInteger(query.contractId, 'contractId')
+      : null;
+
+  const sortKey =
+    typeof query.sort === 'string' && query.sort.trim() !== ''
+      ? query.sort.trim().toLowerCase()
+      : 'newest';
+
+  if (!Object.prototype.hasOwnProperty.call(REVIEW_SORT_MAP, sortKey)) {
+    throw new ApiError(
+      400,
+      `sort must be one of: ${Object.keys(REVIEW_SORT_MAP).join(', ')}`
+    );
+  }
+
+  return {
+    page,
+    limit,
+    offset: (page - 1) * limit,
+    rating,
+    minRating,
+    maxRating,
+    revieweeId,
+    reviewerId,
+    contractId,
+    sortKey,
+    orderBy: REVIEW_SORT_MAP[sortKey],
+  };
+}
+
 module.exports = {
   PUBLIC_ROLES,
   ALL_ROLES,
@@ -532,4 +648,8 @@ module.exports = {
   validateCreateMilestoneInput,
   validateUpdateMilestoneInput,
   validateSubmitMilestoneInput,
+  validateRating,
+  validateCreateReviewInput,
+  validateUpdateReviewInput,
+  validateReviewListQuery,
 };

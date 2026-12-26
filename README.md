@@ -15,7 +15,8 @@ A backend college group project built in two phases:
 | Phase 1 | Module 3: Gigs & Skills Management (`user_skills`, `gig_skills`, search/filter/pagination) | Complete |
 | Phase 1 | Module 4: Bids & Safe Bid Acceptance (atomic contract creation transaction) | Complete |
 | Phase 1 | Module 5: Contracts & Milestones (progress tracking, approvals, auto-completion) | Complete |
-| Phase 1 | Modules 6–7: Users, Reviews, File Handling (`fs.promises`) & CSV Stream Reports | Pending |
+| Phase 1 | Module 6: Reviews & Ratings (1–5 stars, averages, breakdown, pagination) | Complete |
+| Phase 1 | Module 7: Users, File Handling (`fs.promises`) & CSV Stream Earnings Reports | Pending |
 | Phase 2 | Modules 8–10: MongoDB & Mongoose Migration | Not started |
 
 ---
@@ -134,6 +135,13 @@ Base URL: `http://localhost:5000/api/v1`
 | `POST` | `/api/v1/milestones/:id/submit` | Assigned Freelancer | Submit deliverable reference (`deliverable_path`). |
 | `PATCH` | `/api/v1/milestones/:id/approve` | Owner Client / Admin | Approve submitted milestone; auto-completes contract & gig when all are approved. |
 | `PATCH` | `/api/v1/milestones/:id/reject` | Owner Client / Admin | Reject submitted milestone so freelancer can resubmit. |
+| `POST` | `/api/v1/contracts/:contractId/reviews` | Contract Participant | Submit a 1–5 star review & feedback for the other party after contract completion. |
+| `GET` | `/api/v1/contracts/:contractId/reviews` | Party / Admin | View reviews submitted for a specific contract. |
+| `GET` | `/api/v1/users/:userId/reviews` | Public | List reviews received by a client or freelancer with average rating, breakdown, filters, sort, and pagination. |
+| `GET` | `/api/v1/reviews` | Public | List all reviews (`?revieweeId=&reviewerId=&contractId=&rating=&minRating=&maxRating=&sort=&page=&limit=`). |
+| `GET` | `/api/v1/reviews/:id` | Public | View details of a single review. |
+| `PUT` | `/api/v1/reviews/:id` | Reviewer Owner / Admin | Update own review rating and/or comment (returns refreshed rating summary). |
+| `DELETE` | `/api/v1/reviews/:id` | Reviewer Owner / Admin | Delete own review (returns refreshed rating summary). |
 
 ### Gig List Query Parameters (`GET /api/v1/gigs`)
 | Param | Example | Notes |

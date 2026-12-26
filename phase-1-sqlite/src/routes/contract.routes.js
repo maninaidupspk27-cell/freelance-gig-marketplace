@@ -11,6 +11,10 @@ const {
   listMilestonesForContract,
   createMilestone,
 } = require('../controllers/milestone.controller');
+const {
+  createReviewForContract,
+  listReviewsForContract,
+} = require('../controllers/review.controller');
 const { authenticate } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 
@@ -29,5 +33,9 @@ router.delete('/:id', authorize('admin'), deleteContract);
 // Nested milestone routes inside a contract
 router.get('/:contractId/milestones', listMilestonesForContract);
 router.post('/:contractId/milestones', authorize('client', 'admin'), createMilestone);
+
+// Nested review routes inside a contract
+router.get('/:contractId/reviews', listReviewsForContract);
+router.post('/:contractId/reviews', createReviewForContract);
 
 module.exports = router;

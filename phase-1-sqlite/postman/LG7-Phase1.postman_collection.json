@@ -11,7 +11,9 @@
     { "key": "skillId", "value": "1" },
     { "key": "bidId", "value": "1" },
     { "key": "contractId", "value": "2" },
-    { "key": "milestoneId", "value": "4" }
+    { "key": "milestoneId", "value": "4" },
+    { "key": "userId", "value": "4" },
+    { "key": "reviewId", "value": "1" }
   ],
   "item": [
     {
@@ -593,6 +595,91 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/milestones/{{milestoneId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Reviews & Ratings",
+      "item": [
+        {
+          "name": "Submit Review for Completed Contract (Participant)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.review) {",
+                  "  pm.collectionVariables.set('reviewId', String(json.data.review.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Great work and clear communication throughout the project.\"\n}"
+            },
+            "url": "{{baseUrl}}/contracts/{{contractId}}/reviews"
+          }
+        },
+        {
+          "name": "List Reviews for Contract (Party / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/contracts/{{contractId}}/reviews"
+          }
+        },
+        {
+          "name": "List Reviews for User + Rating Summary (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/users/{{userId}}/reviews?page=1&limit=10&sort=newest"
+          }
+        },
+        {
+          "name": "List All Reviews (Filter, Sort, Paginate)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reviews?minRating=4&sort=highest&page=1&limit=10"
+          }
+        },
+        {
+          "name": "Get Review by ID (Public)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/reviews/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Update Review (Reviewer Owner / Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Updated feedback after final delivery.\"\n}"
+            },
+            "url": "{{baseUrl}}/reviews/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Delete Review (Reviewer Owner / Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reviews/{{reviewId}}"
           }
         }
       ]
