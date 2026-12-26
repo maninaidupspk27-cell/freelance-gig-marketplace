@@ -10,6 +10,7 @@ const {
   replaceGigSkills,
   removeGigSkill,
 } = require('../controllers/gig.controller');
+const { createBid, listBidsForGig } = require('../controllers/bid.controller');
 const { authenticate } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 
@@ -31,5 +32,9 @@ router.delete('/:id', authenticate, authorize('client', 'admin'), deleteGig);
 router.post('/:id/skills', authenticate, authorize('client', 'admin'), addGigSkills);
 router.put('/:id/skills', authenticate, authorize('client', 'admin'), replaceGigSkills);
 router.delete('/:id/skills/:skillId', authenticate, authorize('client', 'admin'), removeGigSkill);
+
+// Nested bid routes for a gig
+router.post('/:gigId/bids', authenticate, authorize('freelancer'), createBid);
+router.get('/:gigId/bids', authenticate, authorize('client', 'admin'), listBidsForGig);
 
 module.exports = router;

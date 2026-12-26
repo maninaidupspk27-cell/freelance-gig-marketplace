@@ -13,7 +13,8 @@ A backend college group project built in two phases:
 | Phase 1 | Module 1: Express Foundation, Config, Error Handling & Health Check | Complete |
 | Phase 1 | Module 2: SQLite Schema, Seeding, JWT Auth & RBAC | Complete |
 | Phase 1 | Module 3: Gigs & Skills Management (`user_skills`, `gig_skills`, search/filter/pagination) | Complete |
-| Phase 1 | Modules 4–7: Bids, Contracts, Milestones, Reviews, Files & CSV Reports | Pending |
+| Phase 1 | Module 4: Bids & Safe Bid Acceptance (atomic contract creation transaction) | Complete |
+| Phase 1 | Modules 5–7: Contracts, Milestones, Reviews, Files & CSV Reports | Pending |
 | Phase 2 | Modules 8–10: MongoDB & Mongoose Migration | Not started |
 
 ---
@@ -108,6 +109,16 @@ Base URL: `http://localhost:5000/api/v1`
 | `POST` | `/api/v1/gigs/:id/skills` | Owner Client / Admin | Add required skills to a gig (`gig_skills`). |
 | `PUT` | `/api/v1/gigs/:id/skills` | Owner Client / Admin | Replace required skills for a gig (`gig_skills`). |
 | `DELETE` | `/api/v1/gigs/:id/skills/:skillId` | Owner Client / Admin | Remove a required skill from a gig. |
+| `POST` | `/api/v1/gigs/:gigId/bids` | Freelancer only | Submit a bid on an `open`, non-contracted gig. |
+| `GET` | `/api/v1/gigs/:gigId/bids` | Owner Client / Admin | View bids for a gig with freelancer details & avg rating (`?status=`). |
+| `GET` | `/api/v1/bids/my` | Freelancer only | List own submitted bids (`?status=`). |
+| `GET` | `/api/v1/bids` | Admin only | List all bids (`?status=&gigId=`). |
+| `GET` | `/api/v1/bids/:id` | Freelancer / Gig Owner / Admin | View single bid details. |
+| `PUT` | `/api/v1/bids/:id` | Owner Freelancer | Update own `pending` bid (`amount`, `delivery_days`, `proposal`). |
+| `PATCH` | `/api/v1/bids/:id/withdraw` | Owner Freelancer | Withdraw own `pending` bid (`status` → `withdrawn`). |
+| `DELETE` | `/api/v1/bids/:id` | Owner Freelancer / Admin | Delete a non-accepted bid (`409` if linked to a contract). |
+| `PATCH` | `/api/v1/bids/:id/accept` | Gig Owner Client | Atomically accept bid, lock gig (`in_progress`), reject competing bids, and create contract. |
+| `PATCH` | `/api/v1/bids/:id/reject` | Gig Owner Client | Reject a single `pending` bid. |
 
 ### Gig List Query Parameters (`GET /api/v1/gigs`)
 | Param | Example | Notes |

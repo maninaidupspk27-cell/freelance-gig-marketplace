@@ -290,10 +290,69 @@ function validateGigListQuery(query = {}) {
   };
 }
 
+const BID_STATUSES = ['pending', 'accepted', 'rejected', 'withdrawn'];
+
+function validateCreateBidInput(body = {}) {
+  const amount = validatePositiveNumber(body.amount, 'Amount');
+  const deliveryDays = validatePositiveInteger(
+    body.delivery_days !== undefined ? body.delivery_days : body.deliveryDays,
+    'Delivery days'
+  );
+  const proposal = requireNonEmptyString(body.proposal, 'Proposal', {
+    min: 10,
+    max: 3000,
+  });
+
+  return { amount, deliveryDays, proposal };
+}
+
+function validateUpdateBidInput(body = {}) {
+  if (body.status !== undefined) {
+    throw new ApiError(
+      400,
+      'Bid status cannot be updated directly here. Use withdraw, accept, or reject endpoints'
+    );
+  }
+
+  const updates = {};
+  if (body.amount !== undefined) {
+    updates.amount = validatePositiveNumber(body.amount, 'Amount');
+  }
+  const rawDays =
+    body.delivery_days !== undefined ? body.delivery_days : body.deliveryDays;
+  if (rawDays !== undefined) {
+    updates.delivery_days = validatePositiveInteger(rawDays, 'Delivery days');
+  }
+  if (body.proposal !== undefined) {
+    updates.proposal = requireNonEmptyString(body.proposal, 'Proposal', {
+      min: 10,
+      max: 3000,
+    });
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, 'Provide at least one field to update');
+  }
+
+  return updates;
+}
+
+function validateBidStatusFilter(rawStatus) {
+  if (rawStatus === undefined || rawStatus === '') {
+    return null;
+  }
+  const normalized = String(rawStatus).trim().toLowerCase();
+  if (!BID_STATUSES.includes(normalized)) {
+    throw new ApiError(400, `status must be one of: ${BID_STATUSES.join(', ')}`);
+  }
+  return normalized;
+}
+
 module.exports = {
   PUBLIC_ROLES,
   ALL_ROLES,
   GIG_STATUSES,
+  BID_STATUSES,
   requireNonEmptyString,
   validateEmail,
   validatePassword,
@@ -307,4 +366,7 @@ module.exports = {
   validateCreateGigInput,
   validateUpdateGigInput,
   validateGigListQuery,
+  validateCreateBidInput,
+  validateUpdateBidInput,
+  validateBidStatusFilter,
 };

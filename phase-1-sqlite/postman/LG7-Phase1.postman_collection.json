@@ -8,7 +8,8 @@
     { "key": "baseUrl", "value": "http://localhost:5000/api/v1" },
     { "key": "token", "value": "" },
     { "key": "gigId", "value": "1" },
-    { "key": "skillId", "value": "1" }
+    { "key": "skillId", "value": "1" },
+    { "key": "bidId", "value": "1" }
   ],
   "item": [
     {
@@ -301,6 +302,118 @@
             "method": "DELETE",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/gigs/{{gigId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Bids & Safe Acceptance",
+      "item": [
+        {
+          "name": "Submit Bid on Open Gig (Freelancer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.bid) {",
+                  "  pm.collectionVariables.set('bidId', String(json.data.bid.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 450,\n  \"delivery_days\": 7,\n  \"proposal\": \"I can build and test this backend cleanly using Express and SQLite.\"\n}"
+            },
+            "url": "{{baseUrl}}/gigs/{{gigId}}/bids"
+          }
+        },
+        {
+          "name": "List Bids for Gig (Owner Client / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/gigs/{{gigId}}/bids"
+          }
+        },
+        {
+          "name": "List My Bids (Freelancer)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids/my"
+          }
+        },
+        {
+          "name": "List All Bids (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids"
+          }
+        },
+        {
+          "name": "Get Bid by ID (Freelancer / Gig Owner / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids/{{bidId}}"
+          }
+        },
+        {
+          "name": "Update Pending Bid (Owner Freelancer)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 430,\n  \"delivery_days\": 6\n}"
+            },
+            "url": "{{baseUrl}}/bids/{{bidId}}"
+          }
+        },
+        {
+          "name": "Withdraw Pending Bid (Owner Freelancer)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids/{{bidId}}/withdraw"
+          }
+        },
+        {
+          "name": "Delete Non-Accepted Bid (Owner Freelancer / Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids/{{bidId}}"
+          }
+        },
+        {
+          "name": "Accept Bid & Create Contract (Gig Owner Client)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids/{{bidId}}/accept"
+          }
+        },
+        {
+          "name": "Reject Pending Bid (Gig Owner Client)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/bids/{{bidId}}/reject"
           }
         }
       ]

@@ -7,6 +7,7 @@ const { env } = require('./env');
 const schemaPath = path.resolve(__dirname, '../db/schema.sql');
 
 let dbInstance = null;
+let txQueue = Promise.resolve();
 
 async function connectDb(customDbPath = env.dbPath) {
   if (dbInstance) {
@@ -45,27 +46,36 @@ function getDb() {
 }
 
 async function runInTransaction(callback) {
-  const db = getDb();
-  // BEGIN IMMEDIATE reserves the write lock up front to prevent race conditions.
-  await db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = await callback(db);
-    await db.exec('COMMIT');
-    return result;
-  } catch (err) {
+  const execute = async () => {
+    const db = getDb();
+    // BEGIN IMMEDIATE reserves the write lock up front to prevent race conditions.
+    await db.exec('BEGIN IMMEDIATE');
     try {
-      await db.exec('ROLLBACK');
-    } catch (_) {
-      // Ignore rollback errors if SQLite already rolled back the transaction.
+      const result = await callback(db);
+      await db.exec('COMMIT');
+      return result;
+    } catch (err) {
+      try {
+        await db.exec('ROLLBACK');
+      } catch (_) {
+        // Ignore rollback errors if SQLite already rolled back the transaction.
+      }
+      throw err;
     }
-    throw err;
-  }
+  };
+
+  // Serialize transactions on the shared connection so concurrent requests never
+  // collide with "cannot start a transaction within a transaction".
+  const pending = txQueue.then(execute, execute);
+  txQueue = pending.catch(() => {});
+  return pending;
 }
 
 async function closeDb() {
   if (dbInstance) {
     await dbInstance.close();
     dbInstance = null;
+    txQueue = Promise.resolve();
   }
 }
 
