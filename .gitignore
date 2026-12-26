@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# SQLite database files
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Runtime uploads and generated reports
+phase-1-sqlite/storage/uploads/*
+!phase-1-sqlite/storage/uploads/.gitkeep
+phase-1-sqlite/storage/reports/*
+!phase-1-sqlite/storage/reports/.gitkeep
+phase-1-sqlite/data/*
+!phase-1-sqlite/data/.gitkeep
+
+# Logs and OS/editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
