@@ -299,7 +299,13 @@ const updateContractStatus = asyncHandler(async (req, res) => {
     const approvedMilestones = milestoneStats.approved || 0;
 
     if (targetStatus === 'completed') {
-      if (totalMilestones > 0 && approvedMilestones < totalMilestones) {
+      if (totalMilestones === 0) {
+        throw new ApiError(
+          409,
+          'Cannot complete contract without at least one approved milestone'
+        );
+      }
+      if (approvedMilestones < totalMilestones) {
         throw new ApiError(
           409,
           'Cannot complete contract while unapproved milestones remain'

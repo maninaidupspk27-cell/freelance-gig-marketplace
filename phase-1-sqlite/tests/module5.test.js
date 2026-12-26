@@ -555,3 +555,54 @@ test('Admin can create and delete a fresh active contract without approved miles
   assert.equal(gig3.status, 'open');
   assert.equal(bid4.status, 'pending');
 });
+
+test('Active contract with zero milestones cannot be marked completed prematurely', async () => {
+  const gigRes = await fetch(`${baseUrl}/api/v1/gigs`, {
+    method: 'POST',
+    headers: authHeader(client2Token),
+    body: JSON.stringify({
+      title: 'Zero Milestone Guard Gig',
+      description: 'Ensures contracts cannot be completed without approved milestones.',
+      budget: 600,
+    }),
+  });
+  const gigId = (await gigRes.json()).data.gig.id;
+
+  const bidRes = await fetch(`${baseUrl}/api/v1/gigs/${gigId}/bids`, {
+    method: 'POST',
+    headers: authHeader(freelancer2Token),
+    body: JSON.stringify({
+      amount: 600,
+      delivery_days: 7,
+      proposal: 'Testing zero-milestone completion guard cleanly.',
+    }),
+  });
+  const bidId = (await bidRes.json()).data.bid.id;
+
+  const acceptBody = await (
+    await fetch(`${baseUrl}/api/v1/bids/${bidId}/accept`, {
+      method: 'PATCH',
+      headers: { Authorization: `Bearer ${client2Token}` },
+    })
+  ).json();
+
+  // Bid acceptance MUST leave contract active and gig in_progress.
+  assert.equal(acceptBody.data.contract.status, 'active');
+  assert.equal(acceptBody.data.contract.completed_at, null);
+  assert.equal(acceptBody.data.bid.gig_status, 'in_progress');
+
+  const contractId = acceptBody.data.contract.id;
+
+  // Completing with 0 milestones MUST be blocked with 409.
+  const completeRes = await fetch(`${baseUrl}/api/v1/contracts/${contractId}/status`, {
+    method: 'PATCH',
+    headers: authHeader(client2Token),
+    body: JSON.stringify({ status: 'completed' }),
+  });
+  assert.equal(completeRes.status, 409);
+
+  // Confirm DB stayed active / in_progress.
+  const db = getDb();
+  assert.equal((await db.get('SELECT status FROM contracts WHERE id = ?', [contractId])).status, 'active');
+  assert.equal((await db.get('SELECT status FROM gigs WHERE id = ?', [gigId])).status, 'in_progress');
+});
