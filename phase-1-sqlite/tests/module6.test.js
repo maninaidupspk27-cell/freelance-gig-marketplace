@@ -8,7 +8,7 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = crypto.randomBytes(32).toString('hex');
 
 const app = require('../src/app');
-const { connectDb, closeDb } = require('../src/config/database');
+const { connectDb, getDb, closeDb } = require('../src/config/database');
 const { seedDatabase } = require('../src/db/seed');
 
 let server;
@@ -49,21 +49,37 @@ async function createCompletedContract(clientToken, freelancerToken, title) {
   });
   const bidId = (await bidRes.json()).data.bid.id;
 
-  const contractId = (
-    await (
-      await fetch(`${baseUrl}/api/v1/bids/${bidId}/accept`, {
-        method: 'PATCH',
-        headers: { Authorization: `Bearer ${clientToken}` },
-      })
-    ).json()
-  ).data.contract.id;
-
-  const completeRes = await fetch(`${baseUrl}/api/v1/contracts/${contractId}/status`, {
+  const acceptRes = await fetch(`${baseUrl}/api/v1/bids/${bidId}/accept`, {
     method: 'PATCH',
-    headers: authHeader(clientToken),
-    body: JSON.stringify({ status: 'completed' }),
+    headers: { Authorization: `Bearer ${clientToken}` },
   });
-  assert.equal(completeRes.status, 200);
+  assert.equal(acceptRes.status, 200);
+  const acceptBody = await acceptRes.json();
+  const contractId = acceptBody.data.contract.id;
+  assert.equal(acceptBody.data.contract.status, 'active');
+
+  // Follow the real milestone workflow before completion so approved work exists.
+  const milestoneRes = await fetch(`${baseUrl}/api/v1/contracts/${contractId}/milestones`, {
+    method: 'POST',
+    headers: authHeader(clientToken),
+    body: JSON.stringify({ title: 'Final Deliverable', amount: 500 }),
+  });
+  assert.equal(milestoneRes.status, 201);
+  const milestoneId = (await milestoneRes.json()).data.milestone.id;
+
+  const submitRes = await fetch(`${baseUrl}/api/v1/milestones/${milestoneId}/submit`, {
+    method: 'POST',
+    headers: authHeader(freelancerToken),
+    body: JSON.stringify({ deliverable_path: 'https://example.com/delivered-work' }),
+  });
+  assert.equal(submitRes.status, 200);
+
+  const approveRes = await fetch(`${baseUrl}/api/v1/milestones/${milestoneId}/approve`, {
+    method: 'PATCH',
+    headers: { Authorization: `Bearer ${clientToken}` },
+  });
+  assert.equal(approveRes.status, 200);
+  assert.equal((await approveRes.json()).data.contract.status, 'completed');
   return contractId;
 }
 
@@ -328,4 +344,51 @@ test('Public review listing supports filtering, sorting, pagination, and ownersh
   assert.equal(delRes.status, 200);
   assert.equal(delBody.data.rating_summary.total_reviews, 1);
   assert.equal(delBody.data.rating_summary.avg_rating, 5);
+});
+
+test('Reviews are blocked on a legacy completed contract with zero approved milestones', async () => {
+  const db = getDb();
+  const gigRes = await fetch(`${baseUrl}/api/v1/gigs`, {
+    method: 'POST',
+    headers: authHeader(client2Token),
+    body: JSON.stringify({
+      title: 'Legacy No-Milestone Completed Gig',
+      description: 'Simulates an old completed contract with zero approved work.',
+      budget: 450,
+    }),
+  });
+  const gigId = (await gigRes.json()).data.gig.id;
+
+  const bidRes = await fetch(`${baseUrl}/api/v1/gigs/${gigId}/bids`, {
+    method: 'POST',
+    headers: authHeader(freelancer2Token),
+    body: JSON.stringify({
+      amount: 450,
+      delivery_days: 4,
+      proposal: 'Testing review guard on contracts without approved milestones.',
+    }),
+  });
+  const bidId = (await bidRes.json()).data.bid.id;
+
+  const contractId = (
+    await (
+      await fetch(`${baseUrl}/api/v1/bids/${bidId}/accept`, {
+        method: 'PATCH',
+        headers: { Authorization: `Bearer ${client2Token}` },
+      })
+    ).json()
+  ).data.contract.id;
+
+  // Simulate legacy record already marked completed without milestones (test in-memory DB only).
+  await db.run(
+    `UPDATE contracts SET status = 'completed', completed_at = CURRENT_TIMESTAMP WHERE id = ?`,
+    [contractId]
+  );
+
+  const reviewRes = await fetch(`${baseUrl}/api/v1/contracts/${contractId}/reviews`, {
+    method: 'POST',
+    headers: authHeader(client2Token),
+    body: JSON.stringify({ rating: 5, comment: 'Should be blocked without approved work' }),
+  });
+  assert.equal(reviewRes.status, 409);
 });

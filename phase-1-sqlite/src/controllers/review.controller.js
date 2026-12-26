@@ -128,6 +128,19 @@ const createReviewForContract = asyncHandler(async (req, res) => {
       );
     }
 
+    const approvedWork = await db.get(
+      `SELECT COUNT(*) AS count
+       FROM milestones
+       WHERE contract_id = ? AND status = 'approved'`,
+      [contractId]
+    );
+    if (!approvedWork || approvedWork.count === 0) {
+      throw new ApiError(
+        409,
+        'Reviews require at least one approved milestone confirming completed work'
+      );
+    }
+
     const existing = await db.get(
       'SELECT id FROM reviews WHERE contract_id = ? AND reviewer_id = ?',
       [contractId, req.user.id]

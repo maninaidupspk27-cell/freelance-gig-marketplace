@@ -238,9 +238,16 @@ export default function ContractDetailPage() {
     0,
     Number(contract.agreed_amount) - Number(contract.allocated_amount || 0)
   );
+  const allMilestonesApproved =
+    Number(contract.total_milestones) > 0 &&
+    Number(contract.approved_milestones) === Number(contract.total_milestones);
+  const hasApprovedWork = Number(contract.approved_milestones) > 0;
   const alreadyReviewed = reviews.some((r) => Number(r.reviewer_id) === Number(user.id));
   const canSubmitReview =
-    (isClientOwner || isFreelancerAssigned) && contract.status === 'completed' && !alreadyReviewed;
+    (isClientOwner || isFreelancerAssigned) &&
+    contract.status === 'completed' &&
+    hasApprovedWork &&
+    !alreadyReviewed;
 
   return (
     <div className="space-y-6">
@@ -279,7 +286,12 @@ export default function ContractDetailPage() {
               <button
                 type="button"
                 onClick={() => handleContractStatus('completed')}
-                disabled={busy}
+                disabled={busy || !allMilestonesApproved}
+                title={
+                  allMilestonesApproved
+                    ? 'Mark this contract as completed'
+                    : 'Add and approve at least one milestone before completing this contract'
+                }
                 className="btn-primary py-2 px-3.5 text-xs"
               >
                 <CheckCircle2 className="h-4 w-4" />
@@ -297,6 +309,14 @@ export default function ContractDetailPage() {
             </div>
           )}
         </div>
+
+        {contract.status === 'completed' && !hasApprovedWork && (
+          <AlertBanner type="warning" title="Legacy completion detected (no approved milestones)">
+            This contract was previously marked completed with 0 milestones and $0 approved before
+            milestone-completion validation was enforced. New contracts cannot be completed or
+            reviewed without at least one approved milestone.
+          </AlertBanner>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-4 border-t border-slate-100 pt-5">
           <div>
