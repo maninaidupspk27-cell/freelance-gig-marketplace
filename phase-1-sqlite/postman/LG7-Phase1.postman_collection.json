@@ -683,6 +683,140 @@
           }
         }
       ]
+    },
+    {
+      "name": "10. File Management",
+      "item": [
+        {
+          "name": "Upload Milestone Deliverable (Assigned Freelancer)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}/deliverable"
+          }
+        },
+        {
+          "name": "Download Milestone Deliverable (Party / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}/deliverable"
+          }
+        },
+        {
+          "name": "Delete Milestone Deliverable (Assigned Freelancer / Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}/deliverable"
+          }
+        },
+        {
+          "name": "List Contract Deliverable Files (Party / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/contracts/{{contractId}}/files"
+          }
+        },
+        {
+          "name": "Upload Gig Attachment (Owner Client / Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/gigs/{{gigId}}/attachment"
+          }
+        },
+        {
+          "name": "Download Gig Attachment (Authenticated)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/gigs/{{gigId}}/attachment"
+          }
+        },
+        {
+          "name": "Delete Gig Attachment (Owner Client / Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/gigs/{{gigId}}/attachment"
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Monthly Reports & CSV Exports",
+      "item": [
+        {
+          "name": "Monthly Earnings Report JSON (Freelancer / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/earnings/monthly?year=2026&month=11"
+          }
+        },
+        {
+          "name": "Monthly Earnings Report CSV Stream (Freelancer / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/earnings/monthly?year=2026&month=11&format=csv"
+          }
+        },
+        {
+          "name": "Yearly Earnings Summary (Freelancer / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/earnings/summary?year=2026"
+          }
+        },
+        {
+          "name": "Monthly Projects Report JSON (Client / Freelancer / Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/projects/monthly?year=2026&month=11"
+          }
+        },
+        {
+          "name": "Monthly Projects Report CSV Stream",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/projects/monthly?year=2026&month=11&format=csv"
+          }
+        },
+        {
+          "name": "Admin Monthly Overview JSON (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/admin/overview?year=2026&month=12"
+          }
+        },
+        {
+          "name": "Admin Top Freelancers CSV Stream (Admin Only)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/reports/admin/overview?year=2026&month=12&format=csv"
+          }
+        }
+      ]
     }
   ]
 }

@@ -10,6 +10,7 @@ const bidRoutes = require('./routes/bid.routes');
 const contractRoutes = require('./routes/contract.routes');
 const milestoneRoutes = require('./routes/milestone.routes');
 const reviewRoutes = require('./routes/review.routes');
+const reportRoutes = require('./routes/report.routes');
 const { listReviewsForUser } = require('./controllers/review.controller');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
 
@@ -52,6 +53,7 @@ app.use('/api/v1/bids', bidRoutes);
 app.use('/api/v1/contracts', contractRoutes);
 app.use('/api/v1/milestones', milestoneRoutes);
 app.use('/api/v1/reviews', reviewRoutes);
+app.use('/api/v1/reports', reportRoutes);
 
 // 404 and centralized error handlers (must stay last)
 app.use(notFoundHandler);

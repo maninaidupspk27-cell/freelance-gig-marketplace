@@ -15,6 +15,7 @@ const {
   createReviewForContract,
   listReviewsForContract,
 } = require('../controllers/review.controller');
+const { listContractFiles } = require('../controllers/file.controller');
 const { authenticate } = require('../middleware/auth.middleware');
 const { authorize } = require('../middleware/role.middleware');
 
@@ -37,5 +38,8 @@ router.post('/:contractId/milestones', authorize('client', 'admin'), createMiles
 // Nested review routes inside a contract
 router.get('/:contractId/reviews', listReviewsForContract);
 router.post('/:contractId/reviews', createReviewForContract);
+
+// Deliverable files linked to a contract
+router.get('/:contractId/files', listContractFiles);
 
 module.exports = router;

@@ -617,6 +617,45 @@ function validateReviewListQuery(query = {}) {
   };
 }
 
+function validateYearQuery(rawYear) {
+  const now = new Date();
+  if (rawYear === undefined || rawYear === '') {
+    return now.getUTCFullYear();
+  }
+  const year = Number(rawYear);
+  if (!Number.isInteger(year) || year < 2000 || year > 2100) {
+    throw new ApiError(400, 'year must be an integer between 2000 and 2100');
+  }
+  return year;
+}
+
+function validateYearMonthQuery(query = {}) {
+  const now = new Date();
+  const year = validateYearQuery(query.year);
+
+  let month;
+  if (query.month === undefined || query.month === '') {
+    month = now.getUTCMonth() + 1;
+  } else {
+    month = Number(query.month);
+    if (!Number.isInteger(month) || month < 1 || month > 12) {
+      throw new ApiError(400, 'month must be an integer between 1 and 12');
+    }
+  }
+
+  const format =
+    query.format === undefined || query.format === ''
+      ? 'json'
+      : String(query.format).trim().toLowerCase();
+
+  if (!['json', 'csv'].includes(format)) {
+    throw new ApiError(400, 'format must be either "json" or "csv"');
+  }
+
+  const period = `${year}-${String(month).padStart(2, '0')}`;
+  return { year, month, period, format };
+}
+
 module.exports = {
   PUBLIC_ROLES,
   ALL_ROLES,
@@ -652,4 +691,6 @@ module.exports = {
   validateCreateReviewInput,
   validateUpdateReviewInput,
   validateReviewListQuery,
+  validateYearQuery,
+  validateYearMonthQuery,
 };
