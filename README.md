@@ -12,7 +12,8 @@ A backend college group project built in two phases:
 | :--- | :--- | :--- |
 | Phase 1 | Module 1: Express Foundation, Config, Error Handling & Health Check | Complete |
 | Phase 1 | Module 2: SQLite Schema, Seeding, JWT Auth & RBAC | Complete |
-| Phase 1 | Modules 3–7: Users, Skills, Gigs, Bids, Contracts, Milestones, Reviews & CSV Reports | Pending |
+| Phase 1 | Module 3: Gigs & Skills Management (`user_skills`, `gig_skills`, search/filter/pagination) | Complete |
+| Phase 1 | Modules 4–7: Bids, Contracts, Milestones, Reviews, Files & CSV Reports | Pending |
 | Phase 2 | Modules 8–10: MongoDB & Mongoose Migration | Not started |
 
 ---
@@ -89,6 +90,38 @@ Base URL: `http://localhost:5000/api/v1`
 | `POST` | `/api/v1/auth/login` | Public | Authenticate email/password using `bcryptjs`. Returns JWT + safe user object. |
 | `GET` | `/api/v1/auth/me` | Authenticated | Return current user profile and linked skills (via SQL `INNER JOIN`). |
 | `GET` | `/api/v1/auth/admin/status` | Admin only | Verify RBAC and return platform table counts. |
+| `GET` | `/api/v1/skills` | Public | List all skills (supports `?search=`). |
+| `GET` | `/api/v1/skills/:id` | Public | View a skill with freelancer and gig counts. |
+| `POST` | `/api/v1/skills` | Admin only | Create a new skill. |
+| `PUT` | `/api/v1/skills/:id` | Admin only | Rename an existing skill. |
+| `DELETE` | `/api/v1/skills/:id` | Admin only | Delete a skill. |
+| `GET` | `/api/v1/users/me/skills` | Freelancer only | View own skills from `user_skills`. |
+| `POST` | `/api/v1/users/me/skills` | Freelancer only | Add one or more skills (`skill_ids`) to own profile. |
+| `PUT` | `/api/v1/users/me/skills` | Freelancer only | Replace all skills on own profile inside a transaction. |
+| `DELETE` | `/api/v1/users/me/skills/:skillId` | Freelancer only | Remove a skill from own profile. |
+| `GET` | `/api/v1/gigs` | Public | List gigs with skills, client name, bid count, pagination, search, filter, and sort. |
+| `GET` | `/api/v1/gigs/:id` | Public | View full details of a single gig. |
+| `POST` | `/api/v1/gigs` | Client only | Create a gig with optional `skill_ids` (transactional). |
+| `PUT` | `/api/v1/gigs/:id` | Owner Client / Admin | Update open gig fields and/or replace `skill_ids`. |
+| `PATCH` | `/api/v1/gigs/:id/cancel` | Owner Client / Admin | Cancel an open gig and reject pending bids. |
+| `DELETE` | `/api/v1/gigs/:id` | Owner Client / Admin | Delete a gig that has no contract (`409` if contracted). |
+| `POST` | `/api/v1/gigs/:id/skills` | Owner Client / Admin | Add required skills to a gig (`gig_skills`). |
+| `PUT` | `/api/v1/gigs/:id/skills` | Owner Client / Admin | Replace required skills for a gig (`gig_skills`). |
+| `DELETE` | `/api/v1/gigs/:id/skills/:skillId` | Owner Client / Admin | Remove a required skill from a gig. |
+
+### Gig List Query Parameters (`GET /api/v1/gigs`)
+| Param | Example | Notes |
+| :--- | :--- | :--- |
+| `search` | `?search=REST` | Matches gig `title` or `description` (parameterized `LIKE`) |
+| `status` | `?status=open` | `open`, `in_progress`, `completed`, `cancelled` |
+| `minBudget` / `maxBudget` | `?minBudget=500&maxBudget=1500` | Positive numbers; `minBudget <= maxBudget` |
+| `skill` / `skillId` | `?skill=Node.js` or `?skillId=1` | Filters using `EXISTS` on `gig_skills` (no duplicate rows) |
+| `clientId` | `?clientId=2` | Filter gigs posted by a specific client |
+| `sort` | `?sort=budget_asc` | Allowlist: `newest`, `oldest`, `budget_asc`, `budget_desc`, `deadline_asc` |
+| `page` / `limit` | `?page=1&limit=10` | Positive integers; `limit` max is `50` |
+
+### Postman Collection
+Import `phase-1-sqlite/postman/LG7-Phase1.postman_collection.json` into Postman. After calling **Login** or **Create Gig**, collection variables (`token`, `gigId`) are updated automatically for follow-up requests.
 
 ### Protected Request Header
 ```text

@@ -1,0 +1,35 @@
+const express = require('express');
+const {
+  listGigs,
+  getGigById,
+  createGig,
+  updateGig,
+  cancelGig,
+  deleteGig,
+  addGigSkills,
+  replaceGigSkills,
+  removeGigSkill,
+} = require('../controllers/gig.controller');
+const { authenticate } = require('../middleware/auth.middleware');
+const { authorize } = require('../middleware/role.middleware');
+
+const router = express.Router();
+
+// Public gig browsing
+router.get('/', listGigs);
+router.get('/:id', getGigById);
+
+// Client creates gigs
+router.post('/', authenticate, authorize('client'), createGig);
+
+// Owner client or admin modifies/cancels/deletes gigs (ownership checked inside controller)
+router.put('/:id', authenticate, authorize('client', 'admin'), updateGig);
+router.patch('/:id/cancel', authenticate, authorize('client', 'admin'), cancelGig);
+router.delete('/:id', authenticate, authorize('client', 'admin'), deleteGig);
+
+// Gig skill requirements (gig_skills junction table)
+router.post('/:id/skills', authenticate, authorize('client', 'admin'), addGigSkills);
+router.put('/:id/skills', authenticate, authorize('client', 'admin'), replaceGigSkills);
+router.delete('/:id/skills/:skillId', authenticate, authorize('client', 'admin'), removeGigSkill);
+
+module.exports = router;

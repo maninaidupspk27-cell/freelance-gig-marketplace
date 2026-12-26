@@ -103,9 +103,197 @@ function validateLoginInput(body = {}) {
   return { email, password: body.password };
 }
 
+const GIG_STATUSES = ['open', 'in_progress', 'completed', 'cancelled'];
+const GIG_SORT_MAP = {
+  newest: 'g.created_at DESC, g.id DESC',
+  oldest: 'g.created_at ASC, g.id ASC',
+  budget_asc: 'g.budget ASC, g.id DESC',
+  budget_desc: 'g.budget DESC, g.id DESC',
+  deadline_asc: 'CASE WHEN g.deadline IS NULL THEN 1 ELSE 0 END, g.deadline ASC, g.id DESC',
+};
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
+function validateDateString(value, fieldName) {
+  if (value === null || value === undefined || value === '') {
+    return null;
+  }
+  if (typeof value !== 'string' || !DATE_REGEX.test(value.trim())) {
+    throw new ApiError(400, `${fieldName} must be in YYYY-MM-DD format`);
+  }
+  const normalized = value.trim();
+  const [year, month, day] = normalized.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() + 1 !== month ||
+    parsed.getUTCDate() !== day
+  ) {
+    throw new ApiError(400, `${fieldName} is not a valid calendar date`);
+  }
+  return normalized;
+}
+
+function validateSkillName(name) {
+  return requireNonEmptyString(name, 'Skill name', { min: 1, max: 60 });
+}
+
+function validateSkillIds(rawIds, fieldName = 'skill_ids') {
+  if (rawIds === undefined || rawIds === null) {
+    return undefined;
+  }
+  if (!Array.isArray(rawIds)) {
+    throw new ApiError(400, `${fieldName} must be an array of positive integers`);
+  }
+  if (rawIds.length > 25) {
+    throw new ApiError(400, `${fieldName} cannot contain more than 25 skills`);
+  }
+  const unique = new Set();
+  for (const rawId of rawIds) {
+    const id = validatePositiveInteger(rawId, `${fieldName} item`);
+    unique.add(id);
+  }
+  return Array.from(unique);
+}
+
+function validateCreateGigInput(body = {}) {
+  const title = requireNonEmptyString(body.title, 'Title', { min: 3, max: 150 });
+  const description = requireNonEmptyString(body.description, 'Description', {
+    min: 10,
+    max: 5000,
+  });
+  const budget = validatePositiveNumber(body.budget, 'Budget');
+  const deadline = validateDateString(body.deadline, 'Deadline');
+  const rawSkills = body.skill_ids !== undefined ? body.skill_ids : body.skillIds;
+  const skillIds = rawSkills !== undefined ? validateSkillIds(rawSkills) : [];
+
+  return { title, description, budget, deadline, skillIds };
+}
+
+function validateUpdateGigInput(body = {}) {
+  const updates = {};
+
+  if (body.status !== undefined) {
+    throw new ApiError(
+      400,
+      'Gig status cannot be updated directly here. Use the cancel endpoint or bid/contract workflow'
+    );
+  }
+
+  if (body.title !== undefined) {
+    updates.title = requireNonEmptyString(body.title, 'Title', { min: 3, max: 150 });
+  }
+  if (body.description !== undefined) {
+    updates.description = requireNonEmptyString(body.description, 'Description', {
+      min: 10,
+      max: 5000,
+    });
+  }
+  if (body.budget !== undefined) {
+    updates.budget = validatePositiveNumber(body.budget, 'Budget');
+  }
+  if (body.deadline !== undefined) {
+    updates.deadline = validateDateString(body.deadline, 'Deadline');
+  }
+
+  const rawSkills = body.skill_ids !== undefined ? body.skill_ids : body.skillIds;
+  if (rawSkills !== undefined) {
+    updates.skillIds = validateSkillIds(rawSkills);
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, 'Provide at least one field to update');
+  }
+
+  return updates;
+}
+
+function validateGigListQuery(query = {}) {
+  const page =
+    query.page !== undefined ? validatePositiveInteger(query.page, 'page') : 1;
+  const limit =
+    query.limit !== undefined ? validatePositiveInteger(query.limit, 'limit') : 10;
+
+  if (limit > 50) {
+    throw new ApiError(400, 'limit cannot exceed 50');
+  }
+
+  const search =
+    typeof query.search === 'string' && query.search.trim() !== ''
+      ? query.search.trim()
+      : null;
+
+  let status = null;
+  if (query.status !== undefined && query.status !== '') {
+    const normalizedStatus = String(query.status).trim().toLowerCase();
+    if (!GIG_STATUSES.includes(normalizedStatus)) {
+      throw new ApiError(
+        400,
+        `status must be one of: ${GIG_STATUSES.join(', ')}`
+      );
+    }
+    status = normalizedStatus;
+  }
+
+  const minBudget =
+    query.minBudget !== undefined && query.minBudget !== ''
+      ? validatePositiveNumber(query.minBudget, 'minBudget')
+      : null;
+  const maxBudget =
+    query.maxBudget !== undefined && query.maxBudget !== ''
+      ? validatePositiveNumber(query.maxBudget, 'maxBudget')
+      : null;
+
+  if (minBudget !== null && maxBudget !== null && minBudget > maxBudget) {
+    throw new ApiError(400, 'minBudget cannot be greater than maxBudget');
+  }
+
+  const skillId =
+    query.skillId !== undefined && query.skillId !== ''
+      ? validatePositiveInteger(query.skillId, 'skillId')
+      : null;
+
+  const skill =
+    typeof query.skill === 'string' && query.skill.trim() !== ''
+      ? query.skill.trim()
+      : null;
+
+  const clientId =
+    query.clientId !== undefined && query.clientId !== ''
+      ? validatePositiveInteger(query.clientId, 'clientId')
+      : null;
+
+  const sortKey =
+    typeof query.sort === 'string' && query.sort.trim() !== ''
+      ? query.sort.trim().toLowerCase()
+      : 'newest';
+
+  if (!Object.prototype.hasOwnProperty.call(GIG_SORT_MAP, sortKey)) {
+    throw new ApiError(
+      400,
+      `sort must be one of: ${Object.keys(GIG_SORT_MAP).join(', ')}`
+    );
+  }
+
+  return {
+    page,
+    limit,
+    offset: (page - 1) * limit,
+    search,
+    status,
+    minBudget,
+    maxBudget,
+    skillId,
+    skill,
+    clientId,
+    sortKey,
+    orderBy: GIG_SORT_MAP[sortKey],
+  };
+}
+
 module.exports = {
   PUBLIC_ROLES,
   ALL_ROLES,
+  GIG_STATUSES,
   requireNonEmptyString,
   validateEmail,
   validatePassword,
@@ -113,4 +301,10 @@ module.exports = {
   validatePositiveInteger,
   validateRegisterInput,
   validateLoginInput,
+  validateDateString,
+  validateSkillName,
+  validateSkillIds,
+  validateCreateGigInput,
+  validateUpdateGigInput,
+  validateGigListQuery,
 };
