@@ -9,7 +9,9 @@
     { "key": "token", "value": "" },
     { "key": "gigId", "value": "1" },
     { "key": "skillId", "value": "1" },
-    { "key": "bidId", "value": "1" }
+    { "key": "bidId", "value": "1" },
+    { "key": "contractId", "value": "2" },
+    { "key": "milestoneId", "value": "4" }
   ],
   "item": [
     {
@@ -414,6 +416,183 @@
             "method": "PATCH",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": "{{baseUrl}}/bids/{{bidId}}/reject"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Contracts",
+      "item": [
+        {
+          "name": "List My Contracts (or All for Admin)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/contracts"
+          }
+        },
+        {
+          "name": "Get Contract Details & Milestones",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/contracts/{{contractId}}"
+          }
+        },
+        {
+          "name": "Create Contract from Pending Bid (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bid_id\": 4\n}"
+            },
+            "url": "{{baseUrl}}/contracts"
+          }
+        },
+        {
+          "name": "Update Contract Agreed Amount (Owner Client / Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"agreed_amount\": 1200\n}"
+            },
+            "url": "{{baseUrl}}/contracts/{{contractId}}"
+          }
+        },
+        {
+          "name": "Update Contract Status (Owner Client / Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}"
+            },
+            "url": "{{baseUrl}}/contracts/{{contractId}}/status"
+          }
+        },
+        {
+          "name": "Delete Active Contract Without Approved Milestones (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/contracts/{{contractId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Milestones",
+      "item": [
+        {
+          "name": "List Milestones for Contract",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/contracts/{{contractId}}/milestones"
+          }
+        },
+        {
+          "name": "Create Milestone (Owner Client / Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.milestone) {",
+                  "  pm.collectionVariables.set('milestoneId', String(json.data.milestone.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"API Integration\",\n  \"description\": \"Build and test endpoints\",\n  \"amount\": 400,\n  \"due_date\": \"2027-03-01\"\n}"
+            },
+            "url": "{{baseUrl}}/contracts/{{contractId}}/milestones"
+          }
+        },
+        {
+          "name": "Get Milestone by ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}"
+          }
+        },
+        {
+          "name": "Update Milestone (Owner Client / Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"API Integration & Docs\",\n  \"amount\": 450\n}"
+            },
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}"
+          }
+        },
+        {
+          "name": "Submit Deliverable (Assigned Freelancer)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deliverable_path\": \"https://example.com/deliverable-pr-1\"\n}"
+            },
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}/submit"
+          }
+        },
+        {
+          "name": "Approve Milestone (Owner Client / Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}/approve"
+          }
+        },
+        {
+          "name": "Reject Milestone (Owner Client / Admin)",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}/reject"
+          }
+        },
+        {
+          "name": "Delete Pending/Rejected Milestone (Owner Client / Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{baseUrl}}/milestones/{{milestoneId}}"
           }
         }
       ]

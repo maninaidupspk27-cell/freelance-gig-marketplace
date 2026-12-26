@@ -348,11 +348,166 @@ function validateBidStatusFilter(rawStatus) {
   return normalized;
 }
 
+const CONTRACT_STATUSES = ['active', 'completed', 'cancelled'];
+const MILESTONE_STATUSES = ['pending', 'submitted', 'approved', 'rejected'];
+
+function validateContractStatusFilter(rawStatus) {
+  if (rawStatus === undefined || rawStatus === '') {
+    return null;
+  }
+  const normalized = String(rawStatus).trim().toLowerCase();
+  if (!CONTRACT_STATUSES.includes(normalized)) {
+    throw new ApiError(
+      400,
+      `status must be one of: ${CONTRACT_STATUSES.join(', ')}`
+    );
+  }
+  return normalized;
+}
+
+function validateMilestoneStatusFilter(rawStatus) {
+  if (rawStatus === undefined || rawStatus === '') {
+    return null;
+  }
+  const normalized = String(rawStatus).trim().toLowerCase();
+  if (!MILESTONE_STATUSES.includes(normalized)) {
+    throw new ApiError(
+      400,
+      `status must be one of: ${MILESTONE_STATUSES.join(', ')}`
+    );
+  }
+  return normalized;
+}
+
+function validateCreateContractInput(body = {}) {
+  const bidId = validatePositiveInteger(
+    body.bid_id !== undefined ? body.bid_id : body.bidId,
+    'bid_id'
+  );
+  const rawAgreed =
+    body.agreed_amount !== undefined ? body.agreed_amount : body.agreedAmount;
+  const agreedAmount =
+    rawAgreed !== undefined && rawAgreed !== null && rawAgreed !== ''
+      ? validatePositiveNumber(rawAgreed, 'agreed_amount')
+      : null;
+
+  return { bidId, agreedAmount };
+}
+
+function validateUpdateContractInput(body = {}) {
+  if (body.status !== undefined) {
+    throw new ApiError(
+      400,
+      'Contract status cannot be updated here. Use PATCH /contracts/:id/status'
+    );
+  }
+  const rawAgreed =
+    body.agreed_amount !== undefined ? body.agreed_amount : body.agreedAmount;
+  if (rawAgreed === undefined) {
+    throw new ApiError(400, 'Provide agreed_amount to update');
+  }
+  return {
+    agreed_amount: validatePositiveNumber(rawAgreed, 'agreed_amount'),
+  };
+}
+
+function validateContractStatusInput(body = {}) {
+  if (typeof body.status !== 'string') {
+    throw new ApiError(400, 'status is required (completed or cancelled)');
+  }
+  const status = body.status.trim().toLowerCase();
+  if (!['completed', 'cancelled'].includes(status)) {
+    throw new ApiError(400, 'status must be either "completed" or "cancelled"');
+  }
+  return status;
+}
+
+function validateCreateMilestoneInput(body = {}) {
+  const title = requireNonEmptyString(body.title, 'Title', { min: 3, max: 150 });
+  const amount = validatePositiveNumber(body.amount, 'Amount');
+
+  let description = '';
+  if (body.description !== undefined && body.description !== null) {
+    if (typeof body.description !== 'string') {
+      throw new ApiError(400, 'Description must be a string');
+    }
+    description = body.description.trim();
+    if (description.length > 3000) {
+      throw new ApiError(400, 'Description must be at most 3000 characters long');
+    }
+  }
+
+  const dueDate = validateDateString(
+    body.due_date !== undefined ? body.due_date : body.dueDate,
+    'Due date'
+  );
+
+  return { title, description, amount, dueDate };
+}
+
+function validateUpdateMilestoneInput(body = {}) {
+  if (body.status !== undefined) {
+    throw new ApiError(
+      400,
+      'Milestone status cannot be updated here. Use submit, approve, or reject endpoints'
+    );
+  }
+
+  const updates = {};
+  if (body.title !== undefined) {
+    updates.title = requireNonEmptyString(body.title, 'Title', { min: 3, max: 150 });
+  }
+  if (body.description !== undefined) {
+    if (typeof body.description !== 'string') {
+      throw new ApiError(400, 'Description must be a string');
+    }
+    const trimmed = body.description.trim();
+    if (trimmed.length > 3000) {
+      throw new ApiError(400, 'Description must be at most 3000 characters long');
+    }
+    updates.description = trimmed;
+  }
+  if (body.amount !== undefined) {
+    updates.amount = validatePositiveNumber(body.amount, 'Amount');
+  }
+  const rawDueDate = body.due_date !== undefined ? body.due_date : body.dueDate;
+  if (rawDueDate !== undefined) {
+    updates.due_date = validateDateString(rawDueDate, 'Due date');
+  }
+
+  if (Object.keys(updates).length === 0) {
+    throw new ApiError(400, 'Provide at least one field to update');
+  }
+
+  return updates;
+}
+
+function validateSubmitMilestoneInput(body = {}) {
+  const rawDeliverable =
+    body.deliverable_path !== undefined
+      ? body.deliverable_path
+      : body.deliverable_url !== undefined
+        ? body.deliverable_url
+        : body.deliverable !== undefined
+          ? body.deliverable
+          : undefined;
+
+  const deliverablePath = requireNonEmptyString(
+    rawDeliverable,
+    'Deliverable reference',
+    { min: 3, max: 500 }
+  );
+
+  return { deliverablePath };
+}
+
 module.exports = {
   PUBLIC_ROLES,
   ALL_ROLES,
   GIG_STATUSES,
   BID_STATUSES,
+  CONTRACT_STATUSES,
+  MILESTONE_STATUSES,
   requireNonEmptyString,
   validateEmail,
   validatePassword,
@@ -369,4 +524,12 @@ module.exports = {
   validateCreateBidInput,
   validateUpdateBidInput,
   validateBidStatusFilter,
+  validateContractStatusFilter,
+  validateMilestoneStatusFilter,
+  validateCreateContractInput,
+  validateUpdateContractInput,
+  validateContractStatusInput,
+  validateCreateMilestoneInput,
+  validateUpdateMilestoneInput,
+  validateSubmitMilestoneInput,
 };

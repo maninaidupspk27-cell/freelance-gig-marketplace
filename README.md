@@ -14,7 +14,8 @@ A backend college group project built in two phases:
 | Phase 1 | Module 2: SQLite Schema, Seeding, JWT Auth & RBAC | Complete |
 | Phase 1 | Module 3: Gigs & Skills Management (`user_skills`, `gig_skills`, search/filter/pagination) | Complete |
 | Phase 1 | Module 4: Bids & Safe Bid Acceptance (atomic contract creation transaction) | Complete |
-| Phase 1 | Modules 5–7: Contracts, Milestones, Reviews, Files & CSV Reports | Pending |
+| Phase 1 | Module 5: Contracts & Milestones (progress tracking, approvals, auto-completion) | Complete |
+| Phase 1 | Modules 6–7: Users, Reviews, File Handling (`fs.promises`) & CSV Stream Reports | Pending |
 | Phase 2 | Modules 8–10: MongoDB & Mongoose Migration | Not started |
 
 ---
@@ -119,6 +120,20 @@ Base URL: `http://localhost:5000/api/v1`
 | `DELETE` | `/api/v1/bids/:id` | Owner Freelancer / Admin | Delete a non-accepted bid (`409` if linked to a contract). |
 | `PATCH` | `/api/v1/bids/:id/accept` | Gig Owner Client | Atomically accept bid, lock gig (`in_progress`), reject competing bids, and create contract. |
 | `PATCH` | `/api/v1/bids/:id/reject` | Gig Owner Client | Reject a single `pending` bid. |
+| `GET` | `/api/v1/contracts` | Authenticated | Admin sees all; client/freelancer see own contracts with milestone progress (`?status=`). |
+| `GET` | `/api/v1/contracts/:id` | Party / Admin | View contract details, progress summary, and milestones list. |
+| `POST` | `/api/v1/contracts` | Admin only | Create contract from a pending bid (transactional; clients normally use `accept` bid). |
+| `PUT` | `/api/v1/contracts/:id` | Owner Client / Admin | Update `agreed_amount` on an `active` contract (cannot drop below allocated milestones). |
+| `PATCH` | `/api/v1/contracts/:id/status` | Owner Client / Admin | Transition `active` → `completed` or `cancelled` with safety checks. |
+| `DELETE` | `/api/v1/contracts/:id` | Admin only | Delete non-completed contract without approved milestones (reopens gig & bid). |
+| `GET` | `/api/v1/contracts/:contractId/milestones` | Party / Admin | List contract milestones with summary (`?status=`). |
+| `POST` | `/api/v1/contracts/:contractId/milestones` | Owner Client / Admin | Create milestone (total cannot exceed `agreed_amount`). |
+| `GET` | `/api/v1/milestones/:id` | Party / Admin | View a single milestone. |
+| `PUT` | `/api/v1/milestones/:id` | Owner Client / Admin | Update a `pending` or `rejected` milestone. |
+| `DELETE` | `/api/v1/milestones/:id` | Owner Client / Admin | Delete a `pending` or `rejected` milestone. |
+| `POST` | `/api/v1/milestones/:id/submit` | Assigned Freelancer | Submit deliverable reference (`deliverable_path`). |
+| `PATCH` | `/api/v1/milestones/:id/approve` | Owner Client / Admin | Approve submitted milestone; auto-completes contract & gig when all are approved. |
+| `PATCH` | `/api/v1/milestones/:id/reject` | Owner Client / Admin | Reject submitted milestone so freelancer can resubmit. |
 
 ### Gig List Query Parameters (`GET /api/v1/gigs`)
 | Param | Example | Notes |

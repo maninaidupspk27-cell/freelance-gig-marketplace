@@ -7,6 +7,8 @@ const skillRoutes = require('./routes/skill.routes');
 const userSkillsRoutes = require('./routes/userSkills.routes');
 const gigRoutes = require('./routes/gig.routes');
 const bidRoutes = require('./routes/bid.routes');
+const contractRoutes = require('./routes/contract.routes');
+const milestoneRoutes = require('./routes/milestone.routes');
 const { notFoundHandler, errorHandler } = require('./middleware/error.middleware');
 
 const app = express();
@@ -44,6 +46,8 @@ app.use('/api/v1/skills', skillRoutes);
 app.use('/api/v1/users/me/skills', userSkillsRoutes);
 app.use('/api/v1/gigs', gigRoutes);
 app.use('/api/v1/bids', bidRoutes);
+app.use('/api/v1/contracts', contractRoutes);
+app.use('/api/v1/milestones', milestoneRoutes);
 
 // 404 and centralized error handlers (must stay last)
 app.use(notFoundHandler);
