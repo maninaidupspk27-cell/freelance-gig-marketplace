@@ -2,7 +2,7 @@
 
 A backend college group project built in two phases:
 - **Phase 1 (`phase-1-sqlite/`):** Node.js, Express.js, SQLite, JWT Auth, RBAC, `fs.promises`, and Node.js CSV streams.
-- **Phase 2 (`phase-2-mongodb/`):** Node.js, Express.js, MongoDB, and Mongoose *(coming after Phase 1 is complete)*.
+- **Phase 2 (`phase-2-mongodb/`):** Node.js, Express.js, MongoDB, and Mongoose (complete CRUD, `.populate()`, search/filtering/sorting/pagination, JWT auth, RBAC, and NoSQL injection protection).
 
 ---
 
@@ -16,8 +16,10 @@ A backend college group project built in two phases:
 | Phase 1 | Module 4: Bids & Safe Bid Acceptance (atomic contract creation transaction) | Complete |
 | Phase 1 | Module 5: Contracts & Milestones (progress tracking, approvals, auto-completion) | Complete |
 | Phase 1 | Module 6: Reviews & Ratings (1–5 stars, averages, breakdown, pagination) | Complete |
-| Phase 1 | Module 7: File Handling (`fs.promises`) & Monthly Reports (CSV streams) | Complete |
-| Phase 2 | Modules 8–10: MongoDB & Mongoose Migration | Not started |
+| Phase 1 | Module 7: File Handling (`fs.promises`) & Monthly Reports (CSV streams) | Complete (`v1-sqlite`) |
+| Phase 2 | Module 8: MongoDB/Mongoose Setup, 7 Schemas, Validation, JWT Auth & RBAC | Complete |
+| Phase 2 | Module 9: Complete CRUD for All 7 Resources with `.populate()` & Safe Bid Acceptance | Complete |
+| Phase 2 | Module 10: Search, Filtering, Sorting, Pagination, Security & Postman Suite | Complete |
 
 ---
 
@@ -210,3 +212,86 @@ POST /api/v1/auth/login
 - `BEGIN IMMEDIATE` transaction helper (`runInTransaction`) to prevent race conditions during multi-step writes.
 - Strong `JWT_SECRET` enforced on server startup (placeholder/empty values rejected).
 - Centralized error handler hides internal stack traces in production and maps SQLite/JWT errors to proper HTTP status codes (`400`, `401`, `403`, `404`, `409`, `500`).
+
+---
+
+## Phase 2 Setup (`phase-2-mongodb/`)
+
+Phase 2 implements the same **7 core resources** using **MongoDB** and **Mongoose** (`ObjectId` references, `.populate()`, schema validation, unique indexes, search/filtering/sorting/pagination, JWT auth, RBAC, and NoSQL injection protection) inside a separate folder so Phase 1 stays completely untouched.
+
+### 1. Install dependencies
+```powershell
+cd phase-2-mongodb
+npm install
+```
+
+### 2. Configure environment variables
+Copy `.env.example` to `.env` inside `phase-2-mongodb/`:
+```powershell
+Copy-Item .env.example .env
+```
+Set your local or MongoDB Atlas `MONGODB_URI` and a strong random `JWT_SECRET` (never commit `.env`):
+```powershell
+MONGODB_URI=mongodb://127.0.0.1:27017/lg7_freelance_marketplace
+JWT_SECRET=<generated_random_hex>
+PORT=5001
+```
+
+### 3. Seed sample data (optional)
+```powershell
+npm run seed
+```
+Optionally set `SEED_DEMO_PASSWORD` (8+ chars) in your local `.env` before running `npm run seed` to log into `@lg7.local` demo accounts.
+
+### 4. Start the server
+```powershell
+npm start      # Production-style run on http://localhost:5001
+npm run dev    # Auto-restart on changes (nodemon)
+```
+
+### 5. Run automated tests
+```powershell
+npm test
+```
+Uses `mongodb-memory-server` to run all tests (Modules 8, 9, and 10) against a real in-memory MongoDB engine without requiring a separate MongoDB server installation.
+
+---
+
+## Mongoose Models & Relationships (Phase 2)
+
+| Model | Key Validations & Indexes | References (`.populate()`) |
+| :--- | :--- | :--- |
+| `User` | Unique `email`, `passwordHash` (`select: false`), `role` enum, `hourlyRate >= 0` | `skills` → `[Skill]` |
+| `Skill` | Case-insensitive unique index via `nameNormalized` | Referenced by `User` & `Gig` |
+| `Gig` | `budget > 0`, `status` enum, text index on `title`/`description` | `client` → `User`, `skills` → `[Skill]` |
+| `Bid` | Positive `amount` & integer `deliveryDays`, unique `(gig, freelancer)` | `gig` → `Gig`, `freelancer` → `User` |
+| `Contract` | Unique `gig` & unique `bid` (blocks multiple accepted bids per gig) | `gig`, `bid`, `client`, `freelancer` |
+| `Milestone` | Positive `amount`, `status` enum (`pending`/`submitted`/`approved`/`rejected`) | `contract` → `Contract` |
+| `Review` | Integer `rating` (`1–5`), unique `(contract, reviewer)`, blocks self-reviews | `contract`, `reviewer`, `reviewee` |
+
+---
+
+## Phase 2 API Endpoints
+
+Base URL: `http://localhost:5001/api/v1`
+
+| Resource | Endpoints | Highlights |
+| :--- | :--- | :--- |
+| Health | `GET /health` | Reports live MongoDB connection state |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `GET /auth/admin/status` | Bcrypt hashing, JWT verification, RBAC |
+| Users | `GET /users`, `GET /users/:id`, `POST /users`, `PUT /users/me`, `PUT /users/:id`, `DELETE /users/:id`, `GET/POST/PUT/DELETE /users/me/skills` | Directory search/filter/sort/paginate, privacy projection, populated skills & rating summary |
+| Skills | `GET /skills`, `GET /skills/:id`, `POST /skills`, `PUT /skills/:id`, `DELETE /skills/:id` | Admin write, automatic `$pull` cleanup from users & gigs on delete |
+| Gigs | `GET /gigs`, `GET /gigs/:id`, `POST /gigs`, `PUT /gigs/:id`, `PATCH /gigs/:id/cancel`, `DELETE /gigs/:id` | `?search=&status=&minBudget=&maxBudget=&skill=&skillId=&clientId=&sort=&page=&limit=` |
+| Bids | `POST/GET /gigs/:gigId/bids`, `GET /bids/my`, `GET /bids`, `GET/PUT/DELETE /bids/:id`, `PATCH /bids/:id/withdraw`, `PATCH /bids/:id/accept`, `PATCH /bids/:id/reject` | Atomic conditional locks + unique indexes + transaction support |
+| Contracts | `GET/POST /contracts`, `GET/PUT/DELETE /contracts/:id`, `PATCH /contracts/:id/status` | Computed milestone progress via MongoDB Aggregation Pipeline |
+| Milestones | `GET/POST /contracts/:contractId/milestones`, `GET/PUT/DELETE /milestones/:id`, `POST /milestones/:id/submit`, `PATCH /milestones/:id/approve`, `PATCH /milestones/:id/reject` | Budget cap checks & auto-completes contract/gig on final approval |
+| Reviews | `GET/POST /contracts/:contractId/reviews`, `GET /users/:userId/reviews`, `GET /reviews`, `GET/PUT/DELETE /reviews/:id` | Two-way reviews after completion + aggregation average & star breakdown |
+
+### Phase 2 Postman Collection
+Import `phase-2-mongodb/postman/LG7-Phase2.postman_collection.json` into Postman. Collection variables (`token`, `userId`, `skillId`, `gigId`, `bidId`, `contractId`, `milestoneId`, `reviewId`) update automatically as you run requests.
+
+### Phase 2 Security Hardening
+- Custom `blockNoSqlInjection` middleware rejects keys containing `$` or `.` across `req.body`, `req.query`, and `req.params` (blocking `$ne`, `$gt`, `status[$ne]`, etc.).
+- Regex-escaping (`escapeRegex`) prevents ReDoS/broken regex errors on search parameters.
+- `passwordHash` and `nameNormalized` are stripped from both queries (`select: false`) and JSON serialization.
+- `X-Powered-By` header disabled; `sort` parameters strictly allowlisted; centralized error handler maps Mongoose `ValidationError` (`400`), `CastError` (`400`), duplicate key `E11000` (`409`), and JWT errors (`401`).
