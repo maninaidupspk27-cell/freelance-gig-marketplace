@@ -23,6 +23,19 @@ A backend college group project built in two phases:
 
 ---
 
+## Team Members and Individual Contributions
+
+| Student | Contribution |
+| :--- | :--- |
+| Siva | Phase 1 – SQLite backend middleware development, authentication checks, role-based access control, and API route protection. |
+| Nikhil | SQLite database design, table creation, and database operations. |
+| Nuthan | User registration, login, JWT authentication, and backend security. |
+| Ayyappa | Gigs, skills, bidding, and bid acceptance functionality. |
+| Aravindh | Contracts, milestones, reviews, file handling, and reports. |
+| Manikanta | Phase 2 MongoDB implementation, Phase 3 frontend development, API integration, testing, and GitHub coordination. |
+
+---
+
 ## Phase 1 Setup (`phase-1-sqlite/`)
 
 ### 1. Install dependencies
