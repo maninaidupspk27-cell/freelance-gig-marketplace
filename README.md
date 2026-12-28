@@ -31,7 +31,7 @@ A backend college group project built in two phases:
 | Nikhil | SQLite database design, table creation, and database operations. |
 | Nuthan | User registration, login, JWT authentication, and backend security. |
 | Ayyappa | Gigs, skills, bidding, and bid acceptance functionality. |
-| Aravindh | Contracts, milestones, reviews, file handling, and reports. |
+| [Aravindh (@cris-pat-37)](https://github.com/cris-pat-37) | Phase 1, Modules 5–7: [contracts](phase-1-sqlite/src/controllers/contract.controller.js), [milestones](phase-1-sqlite/src/controllers/milestone.controller.js), [reviews](phase-1-sqlite/src/controllers/review.controller.js), [file handling](phase-1-sqlite/src/controllers/file.controller.js), and [reports](phase-1-sqlite/src/controllers/report.controller.js). |
 | Manikanta | Phase 2 MongoDB implementation, Phase 3 frontend development, API integration, testing, and GitHub coordination. |
 
 ---
